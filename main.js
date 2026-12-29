@@ -3,7 +3,16 @@ const path = require('node:path'), fs = require('node:fs'), net = require('node:
 const capture = require('./capture');
 let win, sock, cfg, live = false, want = false, retry;
 const file = () => path.join(app.getPath('userData'), 'servidor.json');
-const state = (s, m) => win && !win.isDestroyed() && win.webContents.send('state', s, m);
+// Estado real de la transmisión, para avisarle a Studio.
+let estadoStudio = 'desconectado', studioUrl = '', studioVisto = 0;
+const state = (s, m) => {
+  if (s === 'live') estadoStudio = 'transmitiendo';
+  else if (/^(Error|Rechazado|Conexión cerrada)/.test(m || '')) estadoStudio = 'error';
+  else if (s === 'wait') estadoStudio = 'conectando';
+  else if (s === 'off' && estadoStudio !== 'error') estadoStudio = 'desconectado';
+  else if (s === 'off' && m === 'Desconectado') estadoStudio = 'desconectado';
+  if (win && !win.isDestroyed()) win.webContents.send('state', s, m);
+};
 const auth = () => 'Basic ' + Buffer.from(`${cfg.user}:${cfg.pass}`).toString('base64');
 const clean = s => String(s || '').replace(/[\r\n]/g, ' ').trim();
 
@@ -64,6 +73,7 @@ ipcMain.on('meta', (_e, title) => {
 // Studio solo responde sin cabecera Origin, por eso se consulta desde aquí.
 ipcMain.handle('studio', (_e, url) => new Promise((ok, no) => {
   if (!/^http:\/\/127\.0\.0\.1:8765\/estado\?clave=[0-9a-f]+$/i.test(url)) return no(new Error('dirección no válida'));
+  studioUrl = url; studioVisto = Date.now();
   const req = http.get(url, { timeout: 2000 }, r => {
     let t = ''; r.on('data', d => t += d);
     r.on('end', () => { try { if (r.statusCode !== 200) throw new Error('clave rechazada'); ok(JSON.parse(t)); } catch (e) { no(e); } });
@@ -98,3 +108,13 @@ app.whenReady().then(() => {
   win.loadFile('index.html');
 });
 app.on('window-all-closed', () => { stop(); endRec(); capture.stopAll(); app.quit(); });
+
+// Aviso a Studio cada 2 s, solo mientras el vínculo esté activo. Si Studio no responde, se ignora.
+setInterval(() => {
+  if (!studioUrl || Date.now() - studioVisto > 6000) return;
+  const body = JSON.stringify({ estado: estadoStudio });
+  const req = http.request(studioUrl.replace('/estado?', '/encoder?'), { method: 'POST', timeout: 1500,
+    headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body) } }, r => r.resume());
+  req.on('timeout', () => req.destroy()).on('error', () => {});
+  req.end(body);
+}, 2000);

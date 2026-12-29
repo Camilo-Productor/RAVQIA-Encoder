@@ -143,7 +143,8 @@ setInterval(async () => {
     const s = await api.studio($('url').value.trim());
     if (!linked) return;
     $('now').textContent = `${s.sonando ? 'Sonando' : 'En pausa'}: ${s.alAire || '—'}. Sigue: ${s.siguiente || '—'}`;
-    if (s.sonando && s.alAire && s.alAire !== title) { title = s.alAire; api.meta(title); }
+    const song = s.titulo || s.alAire;
+    if (s.sonando && song && song !== title) { title = song; api.meta(title); }
   } catch { if (linked) $('now').textContent = 'Studio no responde. Ábrelo y activa el vínculo.'; }
   finally { busy = false; }
 }, 2000);
