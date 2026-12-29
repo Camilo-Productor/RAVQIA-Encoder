@@ -1,4 +1,5 @@
 const $ = id => document.getElementById(id);
+const FIELDS = ['host', 'port', 'mount', 'user', 'pass', 'name', 'bitrate'];
 const read = () => Object.fromEntries(FIELDS.map(k => [k, $(k).value]));
 const log = m => { const p = document.createElement('div'); p.textContent = new Date().toLocaleTimeString() + '  ' + m; $('log').prepend(p); if ($('log').childElementCount > 200) $('log').lastChild.remove(); };
 const store = (k, v) => { try { return v === undefined ? localStorage.getItem(k) : localStorage.setItem(k, v); } catch { return null; } };
