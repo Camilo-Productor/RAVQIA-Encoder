@@ -1,7 +1,4 @@
 const $ = id => document.getElementById(id);
-// Audio tal cual llega: sin filtros de voz ni ganancia automática
-const RAW = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
-const FIELDS = ['host', 'port', 'mount', 'user', 'pass', 'name', 'bitrate'];
 const read = () => Object.fromEntries(FIELDS.map(k => [k, $(k).value]));
 const log = m => { const p = document.createElement('div'); p.textContent = new Date().toLocaleTimeString() + '  ' + m; $('log').prepend(p); if ($('log').childElementCount > 200) $('log').lastChild.remove(); };
 const store = (k, v) => { try { return v === undefined ? localStorage.getItem(k) : localStorage.setItem(k, v); } catch { return null; } };
@@ -20,26 +17,30 @@ tap.onaudioprocess = e => {
   if (recorder) send(api.recData, recorder.encodeBuffer(l, r));
 };
 
+const ready = ctx.audioWorklet.addModule('worklet.js');
 function strip(id) {
   const box = $(id);
   box.insertAdjacentHTML('beforeend', `<div class="top"><span>${box.dataset.name}</span><output></output></div><canvas width="396" height="18" aria-label="Medidor"></canvas><input type="range" min="0" max="150" aria-label="Volumen ${box.dataset.name}">`);
   const sel = $(id + 'dev'), [cv, vol, val] = ['canvas', 'input', 'output'].map(q => box.querySelector(q));
   const gain = ctx.createGain(), an = ctx.createAnalyser(), buf = new Float32Array(an.fftSize = 2048), g = cv.getContext('2d');
   gain.connect(an); gain.connect(bus);
-  let src, stream, turn = 0;
+  let node, turn = 0;
   vol.value = store(id + 'vol') ?? 100;
   const setVol = () => { gain.gain.value = vol.value / 100; val.textContent = vol.value + ' %'; store(id + 'vol', vol.value); };
   vol.oninput = setVol; setVol();
+  api.onCapture(id, data => node?.port.postMessage(new Int16Array(data.buffer, data.byteOffset, data.length / 2)), m => log(box.dataset.name + ': ' + m));
   async function use(dev) {
     const mine = ++turn;
-    src?.disconnect(); stream?.getTracks().forEach(t => t.stop());
+    node?.disconnect(); node = null; api.capStop(id);
     if (!dev) return;
     try {
-      const s = await navigator.mediaDevices.getUserMedia({ audio: { ...RAW, deviceId: { exact: dev }, channelCount: { ideal: 2 } } });
-      if (mine !== turn) return s.getTracks().forEach(t => t.stop());
-      stream = s; src = ctx.createMediaStreamSource(s); src.connect(gain);
-      const t = s.getAudioTracks()[0], c = t.getSettings(), si = v => v ? 'SÍ' : 'no';
-      log(`${box.dataset.name}: ${t.label} | ${c.sampleRate || '?'} Hz, ${c.channelCount || '?'} canal(es) | eco ${si(c.echoCancellation)}, ruido ${si(c.noiseSuppression)}, ganancia auto ${si(c.autoGainControl)}`);
+      await ready;
+      if (mine !== turn) return;
+      node = new AudioWorkletNode(ctx, 'entrada', { numberOfInputs: 0, outputChannelCount: [2] });
+      node.connect(gain);
+      await ctx.resume();
+      api.capStart(id, dev);
+      log(`${box.dataset.name}: ${sel.selectedOptions[0].text} (captura directa FFmpeg)`);
     } catch (e) { log('No se pudo abrir la entrada: ' + e.message); }
   }
   sel.onchange = () => { store(id + 'dev', sel.value); use(sel.value); };
@@ -65,8 +66,8 @@ function strip(id) {
 }
 const strips = [strip('music'), strip('mic')];
 async function devices() {
-  const list = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput');
-  strips.forEach(f => f(list));
+  try { const list = await api.devices(); strips.forEach(f => f(list)); }
+  catch (e) { log('No se pudieron listar las entradas: ' + e.message); }
 }
 
 $('save').onclick = () => api.save(read()).then(() => log('Datos guardados'), e => log('No se guardó: ' + e.message));
@@ -148,5 +149,5 @@ setInterval(async () => {
 
 api.load().then(c => FIELDS.forEach(k => { if (c[k]) $(k).value = c[k]; }));
 $('url').value = store('link') || ''; if ($('url').value) setLink(true);
-navigator.mediaDevices.getUserMedia({ audio: RAW }).then(s => s.getTracks().forEach(t => t.stop())).catch(e => log('Sin acceso al audio: ' + e.message)).finally(devices);
+devices();
 navigator.mediaDevices.ondevicechange = devices;

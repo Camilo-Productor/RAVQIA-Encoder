@@ -1,5 +1,6 @@
 const { app, BrowserWindow, ipcMain, Menu, safeStorage, shell } = require('electron');
 const path = require('node:path'), fs = require('node:fs'), net = require('node:net'), http = require('node:http');
+const capture = require('./capture');
 let win, sock, cfg, live = false, want = false, retry;
 const file = () => path.join(app.getPath('userData'), 'servidor.json');
 const state = (s, m) => win && !win.isDestroyed() && win.webContents.send('state', s, m);
@@ -85,10 +86,15 @@ ipcMain.on('rec-data', (_e, d) => { if (rec !== null) try { fs.writeSync(rec, d)
 ipcMain.handle('folder', () => shell.openPath(recDir()));
 ipcMain.on('size', (_e, big) => win.setContentSize(big ? 560 : 440, big ? 640 : 540, true));
 
+ipcMain.handle('devices', () => capture.devices());
+const toWin = (...a) => win && !win.isDestroyed() && win.webContents.send(...a);
+ipcMain.on('cap-start', (_e, id, dev) => capture.start(id, String(dev), d => toWin('cap-data', id, d), m => toWin('cap-error', id, m)));
+ipcMain.on('cap-stop', (_e, id) => capture.stop(id));
+
 app.whenReady().then(() => {
   Menu.setApplicationMenu(null);
   win = new BrowserWindow({ width: 440, height: 540, minWidth: 400, minHeight: 480, useContentSize: true, title: 'RAVQIA Encoder', backgroundColor: '#000000',
     webPreferences: { preload: path.join(__dirname, 'preload.js'), backgroundThrottling: false } });
   win.loadFile('index.html');
 });
-app.on('window-all-closed', () => { stop(); endRec(); app.quit(); });
+app.on('window-all-closed', () => { stop(); endRec(); capture.stopAll(); app.quit(); });
