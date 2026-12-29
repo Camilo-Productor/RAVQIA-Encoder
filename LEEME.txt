@@ -1,4 +1,4 @@
-RAVQIA Encoder 0.1 (prototipo)
+RAVQIA Encoder 0.2 (prototipo). Grabaciones: Documentos/RAVQIA Encoder/Grabaciones
 Probar: instala Node 22, abre esta carpeta en la terminal y ejecuta: npm install  y luego  npm start
 Instalador: npm run dist (queda en dist/), o GitHub > Actions > Construir RAVQIA Encoder.
 Zeno.fm: copia servidor, puerto, montaje, usuario y contraseña de los datos de codificador de tu estación.

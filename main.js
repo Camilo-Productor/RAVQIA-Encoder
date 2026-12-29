@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, Menu, safeStorage } = require('electron');
+const { app, BrowserWindow, ipcMain, Menu, safeStorage, shell } = require('electron');
 const path = require('node:path'), fs = require('node:fs'), net = require('node:net'), http = require('node:http');
 let win, sock, cfg, live = false, want = false, retry;
 const file = () => path.join(app.getPath('userData'), 'servidor.json');
@@ -70,10 +70,25 @@ ipcMain.handle('studio', (_e, url) => new Promise((ok, no) => {
   req.on('timeout', () => req.destroy(new Error('sin respuesta'))).on('error', no);
 }));
 
+// Grabación: MP3 en Documentos, escrito a medida que llega.
+let rec = null;
+const recDir = () => { const d = path.join(app.getPath('documents'), 'RAVQIA Encoder', 'Grabaciones'); fs.mkdirSync(d, { recursive: true }); return d; };
+const endRec = () => { if (rec !== null) fs.closeSync(rec); rec = null; };
+ipcMain.handle('rec', (_e, on) => {
+  endRec();
+  if (!on) return '';
+  const p = path.join(recDir(), 'ravqia-' + new Date().toISOString().slice(0, 19).replace(/[T:]/g, '-') + 'Z.mp3');
+  rec = fs.openSync(p, 'wx');
+  return p;
+});
+ipcMain.on('rec-data', (_e, d) => { if (rec !== null) try { fs.writeSync(rec, d); } catch (e) { endRec(); state(null, 'La grabación se detuvo: ' + e.message); } });
+ipcMain.handle('folder', () => shell.openPath(recDir()));
+ipcMain.on('size', (_e, big) => win.setContentSize(big ? 560 : 440, big ? 640 : 540, true));
+
 app.whenReady().then(() => {
   Menu.setApplicationMenu(null);
-  win = new BrowserWindow({ width: 1080, height: 800, minWidth: 820, minHeight: 640, title: 'RAVQIA Encoder', backgroundColor: '#000000',
+  win = new BrowserWindow({ width: 440, height: 540, minWidth: 400, minHeight: 480, useContentSize: true, title: 'RAVQIA Encoder', backgroundColor: '#000000',
     webPreferences: { preload: path.join(__dirname, 'preload.js'), backgroundThrottling: false } });
   win.loadFile('index.html');
 });
-app.on('window-all-closed', () => { stop(); app.quit(); });
+app.on('window-all-closed', () => { stop(); endRec(); app.quit(); });

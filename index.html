@@ -1,29 +1,42 @@
 <!doctype html><html lang="es"><meta charset="utf-8"><title>RAVQIA Encoder</title>
 <style>
 :root{--panel:#17141d;--line:#382b46;--accent:#8b35d6;--accent2:#c084fc;--text:#f5f1fa;--muted:#aaa0b5;color-scheme:dark}
-*{box-sizing:border-box}body{margin:0;background:#000;color:var(--text);font:14px "Segoe UI",sans-serif;padding:14px;display:grid;gap:12px;grid-template-columns:1fr 1fr 320px}
-header{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center}header img{height:96px}
-#lamp{border:2px solid var(--line);border-radius:6px;padding:10px 26px;font-size:22px;font-weight:700;color:var(--muted)}
-.live #lamp{background:var(--accent);border-color:var(--accent2);color:#fff;box-shadow:0 0 28px var(--accent)}
-section{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;min-width:0}h2{font-size:16px;margin:0 0 10px}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{height:100%}body{margin:0;background:#000;color:var(--text);font:13px "Segoe UI",sans-serif;padding:10px;display:flex;flex-direction:column;gap:8px}
+header{display:flex;justify-content:space-between;align-items:center}header img{height:64px}
 input,select,button{font:inherit;color:inherit;background:#0c0a11;border:1px solid var(--line);border-radius:6px;padding:7px;width:100%}
-button{cursor:pointer;background:var(--accent);font-weight:600;margin-top:8px}:focus-visible{outline:2px solid var(--accent2)}
-label{display:block;color:var(--muted);margin-top:6px}
-.fader{display:flex;justify-content:center;gap:34px;height:240px;margin-top:14px}
-canvas{width:30px;height:100%}input[type=range]{writing-mode:vertical-lr;direction:rtl;width:30px;accent-color:var(--accent2)}
-output{display:block;text-align:center;margin-top:6px}
-.wide{grid-column:1/3}#log{height:130px;overflow:auto;font-size:13px;color:var(--muted)}
+button{cursor:pointer;font-weight:600}:focus-visible{outline:2px solid var(--accent2)}
+#gear{width:38px;height:38px;font-size:20px;padding:0}
+#lamp{text-align:center;border:1px solid var(--line);border-radius:6px;padding:5px;font-weight:700;color:var(--muted)}
+.live #lamp{background:var(--accent);border-color:var(--accent2);color:#fff;box-shadow:0 0 18px var(--accent)}
+.strip{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:7px 10px}
+.top{display:flex;justify-content:space-between;margin-bottom:4px}canvas{width:100%;height:14px;display:block}
+input[type=range]{padding:0;border:0;accent-color:var(--accent2);margin-top:4px}
+.row{display:flex;gap:8px}#go{background:var(--accent)}#rec.on{background:#b3203f;border-color:#ff4d6d}
+#log{flex:1;min-height:60px;overflow:auto;background:var(--panel);border-radius:8px;padding:8px;color:var(--muted);font-size:12px;overflow-wrap:anywhere}
+#now{margin:0;color:var(--accent2);font-size:12px}
+dialog{width:100%;height:100%;max-width:100%;max-height:100%;margin:0;border:0;background:#09080d;color:var(--text);padding:16px}
+label{display:block;color:var(--muted);margin:8px 0}[aria-pressed=true]{background:var(--accent)}
+.page{margin:12px 0}
 </style>
-<header><img src="logo.png" alt="RAVQIA Encoder"><div id="lamp" role="status">Fuera del aire</div></header>
-<section id="music"><h2>Música</h2></section>
-<section id="mic"><h2>Micrófono</h2></section>
-<section style="grid-row:span 2"><h2>Servidor</h2>
+<header><img src="logo.png" alt="RAVQIA Encoder"><button id="gear" aria-label="Configuración">⚙</button></header>
+<div id="lamp" role="status">Fuera del aire</div>
+<div class="strip" id="music" data-name="Música"></div>
+<div class="strip" id="mic" data-name="Micrófono"></div>
+<div class="row"><button id="go">Conectar</button><button id="rec">Grabar</button></div>
+<p id="now">Sin vincular</p>
+<div id="log" aria-label="Log"></div>
+<dialog id="settings">
+<div class="row"><button data-tab="p-server" aria-pressed="true">Emisora</button><button data-tab="p-audio" aria-pressed="false">Audio</button><button data-tab="p-studio" aria-pressed="false">Studio</button></div>
+<div class="page" id="p-server">
 <label>Dirección<input id="host" placeholder="link.zeno.fm"></label><label>Puerto<input id="port" type="number" value="80"></label>
 <label>Punto de montaje<input id="mount" placeholder="/mimontaje"></label><label>Usuario<input id="user" value="source"></label>
 <label>Contraseña<input id="pass" type="password"></label><label>Nombre de la emisora<input id="name" value="Ravqia"></label>
-<label>Calidad<select id="bitrate"><option>64</option><option>96</option><option selected>128</option><option>192</option></select></label>
-<button id="save">Guardar datos</button><button id="go">Conectar</button></section>
-<section class="wide"><h2>Vínculo con Ravqia Studio</h2><input id="url" type="password" placeholder="Pega aquí la dirección que copias en Studio">
-<button id="link">Vincular</button><p id="now">Sin vincular</p></section>
-<section style="grid-column:1/-1"><h2>Log</h2><div id="log"></div></section>
+<label>Calidad (kbps)<select id="bitrate"><option>64</option><option>96</option><option selected>128</option><option>192</option></select></label>
+<button id="save">Guardar datos</button></div>
+<div class="page" id="p-audio" hidden><label>Entrada de música<select id="musicdev"></select></label><label>Entrada de micrófono<select id="micdev"></select></label>
+<button id="folder">Abrir carpeta de grabaciones</button></div>
+<div class="page" id="p-studio" hidden><label>Dirección que copias en Studio<input id="url" type="password"></label><button id="link">Vincular</button></div>
+<button id="close">Volver</button>
+</dialog>
 <script src="node_modules/lamejs/lame.min.js"></script><script src="app.js"></script></html>
