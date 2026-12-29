@@ -1,4 +1,6 @@
 const $ = id => document.getElementById(id);
+// Audio tal cual llega: sin filtros de voz ni ganancia automática
+const RAW = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
 const FIELDS = ['host', 'port', 'mount', 'user', 'pass', 'name', 'bitrate'];
 const read = () => Object.fromEntries(FIELDS.map(k => [k, $(k).value]));
 const log = m => { const p = document.createElement('div'); p.textContent = new Date().toLocaleTimeString() + '  ' + m; $('log').prepend(p); if ($('log').childElementCount > 200) $('log').lastChild.remove(); };
@@ -33,9 +35,11 @@ function strip(id) {
     src?.disconnect(); stream?.getTracks().forEach(t => t.stop());
     if (!dev) return;
     try {
-      const s = await navigator.mediaDevices.getUserMedia({ audio: { deviceId: { exact: dev }, echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+      const s = await navigator.mediaDevices.getUserMedia({ audio: { ...RAW, deviceId: { exact: dev }, channelCount: { ideal: 2 } } });
       if (mine !== turn) return s.getTracks().forEach(t => t.stop());
       stream = s; src = ctx.createMediaStreamSource(s); src.connect(gain);
+      const t = s.getAudioTracks()[0], c = t.getSettings(), si = v => v ? 'SÍ' : 'no';
+      log(`${box.dataset.name}: ${t.label} | ${c.sampleRate || '?'} Hz, ${c.channelCount || '?'} canal(es) | eco ${si(c.echoCancellation)}, ruido ${si(c.noiseSuppression)}, ganancia auto ${si(c.autoGainControl)}`);
     } catch (e) { log('No se pudo abrir la entrada: ' + e.message); }
   }
   sel.onchange = () => { store(id + 'dev', sel.value); use(sel.value); };
@@ -144,5 +148,5 @@ setInterval(async () => {
 
 api.load().then(c => FIELDS.forEach(k => { if (c[k]) $(k).value = c[k]; }));
 $('url').value = store('link') || ''; if ($('url').value) setLink(true);
-navigator.mediaDevices.getUserMedia({ audio: true }).then(s => s.getTracks().forEach(t => t.stop())).catch(e => log('Sin acceso al audio: ' + e.message)).finally(devices);
+navigator.mediaDevices.getUserMedia({ audio: RAW }).then(s => s.getTracks().forEach(t => t.stop())).catch(e => log('Sin acceso al audio: ' + e.message)).finally(devices);
 navigator.mediaDevices.ondevicechange = devices;
