@@ -7,7 +7,7 @@ const store = (k, v) => { try { return v === undefined ? localStorage.getItem(k)
 const ctx = new AudioContext({ sampleRate: 44100 });
 const bus = ctx.createGain(), tap = ctx.createScriptProcessor(4096, 2, 2);
 bus.connect(tap); tap.connect(ctx.destination); // la salida queda en silencio
-let encoder = null, on = false, title = '';
+let encoder = null, on = false, title = '', liveSince = 0;
 let recorder = null, since = 0;
 const send = (to, out) => { if (out.length) to(new Uint8Array(out.buffer, out.byteOffset, out.length)); };
 const pcm = f => Int16Array.from(f, v => Math.max(-1, Math.min(1, v)) * 32767);
@@ -93,6 +93,14 @@ function clock() {
   $('rec').classList.toggle('on', !!recorder);
 }
 setInterval(clock, 500);
+function updateUptime() {
+  const seconds = liveSince ? Math.floor((Date.now() - liveSince) / 1000) : 0;
+  const hours = String(Math.floor(seconds / 3600)).padStart(2, '0');
+  const minutes = String(Math.floor((seconds % 3600) / 60)).padStart(2, '0');
+  const secs = String(seconds % 60).padStart(2, '0');
+  $('uptime').textContent = `${hours}:${minutes}:${secs}`;
+}
+setInterval(updateUptime, 500);
 function openSettings() { api.size(true); $('settings').showModal(); }
 $('gear').onclick = openSettings;
 $('close').onclick = () => $('settings').close();
@@ -105,7 +113,10 @@ document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => {
 api.onState((s, m) => {
   if (m) log(m);
   if (!s) return;
+  const wasLive = document.body.classList.contains('live');
   on = s !== 'off';
+  if (s === 'live' && !wasLive) liveSince = Date.now();
+  if (s !== 'live') liveSince = 0;
   // Codificador nuevo en cada conexión
   encoder = s === 'live' ? new lamejs.Mp3Encoder(2, 44100, +$('bitrate').value) : null;
   document.body.classList.toggle('live', s === 'live');
@@ -113,6 +124,7 @@ api.onState((s, m) => {
   $('go').textContent = on ? 'Desconectar' : 'Conectar';
   FIELDS.forEach(k => $(k).disabled = on);
   if (s === 'live' && title) api.meta(title);
+  updateUptime();
 });
 
 let linked = false, busy = false;
