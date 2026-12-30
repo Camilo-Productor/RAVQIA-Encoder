@@ -1,6 +1,8 @@
 const { app, BrowserWindow, ipcMain, Menu, safeStorage, shell } = require('electron');
 const path = require('node:path'), fs = require('node:fs'), net = require('node:net'), http = require('node:http');
 const capture = require('./capture');
+const mixer = require('./mixer');
+const toSocket = d => { if (live && sock.writableLength < 262144) sock.write(d); };
 let win, sock, cfg, live = false, want = false, retry;
 const file = () => path.join(app.getPath('userData'), 'servidor.json');
 // Estado real de la transmisión, para avisarle a Studio.
@@ -28,18 +30,19 @@ function open() {
     if (live) return;
     head += d;
     if (!head.includes('\n')) return;
-    if (/^HTTP\/1\.\d 200|^OK/.test(head)) { live = true; s.setTimeout(0); state('live', 'Al aire'); }
+    if (/^HTTP\/1\.\d 200|^OK/.test(head)) { live = true; s.setTimeout(0); state('live', 'Al aire');
+      mixer.open('live', cfg.bitrate, toSocket).then(() => { if (!live) mixer.close('live'); }, e => state(null, 'Codificador: ' + e.message)); }
     else { want = false; s.destroy(); state('off', 'Rechazado: ' + head.split('\n')[0].trim()); }
   });
   s.on('error', e => state('wait', 'Error: ' + e.message));
   s.on('close', () => {
     if (s !== sock) return;
-    live = false;
+    live = false; mixer.close('live');
     if (want) { state('wait', 'Conexión cerrada. Reintento en 5 s'); retry = setTimeout(open, 5000); }
     else state('off');
   });
 }
-function stop() { want = false; live = false; clearTimeout(retry); sock?.destroy(); }
+function stop() { want = false; live = false; mixer.close('live'); clearTimeout(retry); sock?.destroy(); }
 
 ipcMain.handle('load', () => {
   try {
@@ -62,7 +65,6 @@ ipcMain.handle('connect', (_e, c) => {
   want = true; open();
 });
 ipcMain.handle('stop', () => { stop(); state('off', 'Desconectado'); });
-ipcMain.on('audio', (_e, d) => { if (live && sock.writableLength < 262144) sock.write(Buffer.from(d)); });
 ipcMain.on('meta', (_e, title) => {
   if (!live) return;
   const q = new URLSearchParams({ mode: 'updinfo', mount: cfg.mount, song: title, charset: 'UTF-8' });
@@ -84,23 +86,29 @@ ipcMain.handle('studio', (_e, url) => new Promise((ok, no) => {
 // Grabación: MP3 en Documentos, escrito a medida que llega.
 let rec = null;
 const recDir = () => { const d = path.join(app.getPath('documents'), 'RAVQIA Encoder', 'Grabaciones'); fs.mkdirSync(d, { recursive: true }); return d; };
-const endRec = () => { if (rec !== null) fs.closeSync(rec); rec = null; };
-ipcMain.handle('rec', (_e, on) => {
+const endRec = () => {
+  try { mixer.close('rec', true); } finally { if (rec !== null) fs.closeSync(rec); rec = null; }
+};
+ipcMain.handle('rec', async (_e, on, bitrate) => {
   endRec();
   if (!on) return '';
   const p = path.join(recDir(), 'ravqia-' + new Date().toISOString().slice(0, 19).replace(/[T:]/g, '-') + 'Z.mp3');
   rec = fs.openSync(p, 'wx');
+  await mixer.open('rec', bitrate, d => { try { fs.writeSync(rec, d); } catch (e) { mixer.close('rec'); state(null, 'La grabación se detuvo: ' + e.message); } });
   return p;
 });
-ipcMain.on('rec-data', (_e, d) => { if (rec !== null) try { fs.writeSync(rec, d); } catch (e) { endRec(); state(null, 'La grabación se detuvo: ' + e.message); } });
 ipcMain.handle('folder', () => shell.openPath(recDir()));
 ipcMain.on('size', (_e, big) => win.setContentSize(big ? 560 : 440, big ? 640 : 540, true));
 
-ipcMain.handle('wasm', () => fs.readFileSync(path.join(__dirname, 'node_modules/wasm-media-encoders/wasm/mp3.wasm')));
 ipcMain.handle('devices', () => capture.devices());
 const toWin = (...a) => win && !win.isDestroyed() && win.webContents.send(...a);
-ipcMain.on('cap-start', (_e, id, dev) => capture.start(id, String(dev), d => toWin('cap-data', id, d), m => toWin('cap-error', id, m)));
-ipcMain.on('cap-stop', (_e, id) => capture.stop(id));
+ipcMain.on('cap-start', (_e, id, dev) => {
+  mixer.setActive(id, true);
+  capture.start(id, String(dev), d => mixer.push(id, d), msg => { mixer.setActive(id, false); toWin('cap-error', id, msg); });
+});
+ipcMain.on('cap-stop', (_e, id) => { capture.stop(id); mixer.setActive(id, false); });
+ipcMain.on('gain', (_e, id, v) => { mixer.gain[id] = Number(v) || 0; });
+mixer.levels(p => { if (win && !win.isDestroyed()) win.webContents.send('level', p); });
 
 app.whenReady().then(() => {
   Menu.setApplicationMenu(null);
