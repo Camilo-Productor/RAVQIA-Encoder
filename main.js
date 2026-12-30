@@ -44,18 +44,17 @@ function open() {
 }
 function stop() { want = false; live = false; mixer.close('live'); clearTimeout(retry); sock?.destroy(); }
 
+// Lista de emisoras; cada contraseña se guarda cifrada. Migra los datos de versiones anteriores.
+const unlock = ({ secret, ...c }) => { try { if (secret) c.pass = safeStorage.decryptString(Buffer.from(secret, 'base64')); } catch { c.pass = ''; } return c; };
+const lock = ({ pass, ...c }) => safeStorage.isEncryptionAvailable() ? { ...c, secret: safeStorage.encryptString(pass || '').toString('base64') } : { ...c, pass };
 ipcMain.handle('load', () => {
   try {
-    const c = JSON.parse(fs.readFileSync(file(), 'utf8'));
-    if (c.secret) c.pass = safeStorage.decryptString(Buffer.from(c.secret, 'base64'));
-    delete c.secret; return c;
-  } catch { return {}; }
+    const d = JSON.parse(fs.readFileSync(file(), 'utf8'));
+    if (!d.stations) return { stations: d.host ? [unlock(d)] : [], sel: -1 };
+    return { stations: d.stations.map(unlock), sel: d.sel };
+  } catch { return { stations: [], sel: -1 }; }
 });
-ipcMain.handle('save', (_e, c) => {
-  const o = { ...c };
-  if (safeStorage.isEncryptionAvailable()) { o.secret = safeStorage.encryptString(o.pass || '').toString('base64'); delete o.pass; }
-  fs.writeFileSync(file(), JSON.stringify(o));
-});
+ipcMain.handle('save', (_e, d) => fs.writeFileSync(file(), JSON.stringify({ stations: d.stations.map(lock), sel: d.sel })));
 ipcMain.handle('connect', (_e, c) => {
   stop();
   cfg = Object.fromEntries(Object.entries(c).map(([k, v]) => [k, clean(v)]));
@@ -98,7 +97,7 @@ ipcMain.handle('rec', async (_e, on, bitrate) => {
   return p;
 });
 ipcMain.handle('folder', () => shell.openPath(recDir()));
-ipcMain.on('size', (_e, big) => win.setContentSize(big ? 560 : 440, big ? 640 : 540, true));
+ipcMain.on('size', (_e, big) => win.setContentSize(big ? 560 : 440, big ? 660 : 640, true));
 
 ipcMain.handle('devices', () => capture.devices());
 const toWin = (...a) => win && !win.isDestroyed() && win.webContents.send(...a);
@@ -112,7 +111,7 @@ mixer.levels(p => { if (win && !win.isDestroyed()) win.webContents.send('level',
 
 app.whenReady().then(() => {
   Menu.setApplicationMenu(null);
-  win = new BrowserWindow({ width: 440, height: 540, minWidth: 400, minHeight: 480, useContentSize: true, title: 'RAVQIA Encoder', backgroundColor: '#000000',
+  win = new BrowserWindow({ width: 440, height: 640, minWidth: 400, minHeight: 480, useContentSize: true, title: 'RAVQIA Encoder', backgroundColor: '#000000',
     webPreferences: { preload: path.join(__dirname, 'preload.js'), backgroundThrottling: false } });
   win.loadFile('index.html');
 });

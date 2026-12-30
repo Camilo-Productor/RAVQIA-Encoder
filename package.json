@@ -1,4 +1,4 @@
-{"name":"ravqia-encoder","version":"0.4.0","description":"Encoder MP3 para Icecast y Zeno.fm","main":"main.js","author":"RAVQIA","license":"UNLICENSED",
+{"name":"ravqia-encoder","version":"0.4.1","description":"Encoder MP3 para Icecast y Zeno.fm","main":"main.js","author":"RAVQIA","license":"UNLICENSED",
 "scripts":{"start":"electron .","dist":"electron-builder --win nsis --publish never"},
 "dependencies":{"wasm-media-encoders":"0.7.0","ffmpeg-static":"5.2.0"},
 "devDependencies":{"electron":"^35.0.0","electron-builder":"^26.0.12"},

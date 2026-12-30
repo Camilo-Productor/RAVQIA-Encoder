@@ -1,45 +1,47 @@
 <!doctype html><html lang="es"><meta charset="utf-8"><title>RAVQIA Encoder</title>
 <style>
-:root{--panel:#17141d;--line:#382b46;--accent:#8b35d6;--accent2:#c084fc;--text:#f5f1fa;--muted:#aaa0b5;color-scheme:dark}
-*{box-sizing:border-box}[hidden]{display:none!important}
-html,body{height:100%}body{margin:0;background:#000;color:var(--text);font:13px "Segoe UI",sans-serif;padding:10px;display:flex;flex-direction:column;gap:8px}
-header{display:flex;justify-content:space-between;align-items:center}header img{height:64px}
+:root{--line:#4a3a5e;--accent:#8b35d6;--accent2:#c084fc;--text:#f5f1fa;--muted:#b4aabf;color-scheme:dark}
+*{box-sizing:border-box}[hidden]{display:none!important}html,body{height:100%}
+body{margin:0;padding:10px;display:flex;flex-direction:column;gap:8px;color:var(--text);font:13px "Segoe UI",sans-serif;
+background:radial-gradient(ellipse at 50% -5%,#8b35d680,transparent 55%),repeating-linear-gradient(45deg,#0000 0 10px,#0007 10px 20px),repeating-linear-gradient(-45deg,#1b1524 0 10px,#110d18 10px 20px)}
+header{display:flex;justify-content:space-between;align-items:center;background:#000;border:1px solid var(--line);border-radius:10px;padding:4px 8px}header img{height:58px}
 input,select,button{font:inherit;color:inherit;background:#0c0a11;border:1px solid var(--line);border-radius:6px;padding:7px;width:100%}
-button{cursor:pointer;font-weight:600}:focus-visible{outline:2px solid var(--accent2)}
+button{cursor:pointer;font-weight:600;background:linear-gradient(#2c2238,#15101d)}:focus-visible{outline:2px solid var(--accent2)}
 #gear{width:38px;height:38px;font-size:20px;padding:0}
-#status{display:flex;align-items:center;gap:8px}
-#lamp{flex:1;text-align:center;border:1px solid var(--line);border-radius:6px;padding:5px;font-weight:700;color:var(--muted)}
-#uptime{min-width:86px;text-align:center;border:1px solid var(--line);border-radius:6px;padding:5px 8px;color:var(--muted);font-variant-numeric:tabular-nums;font-weight:700}
-.live #lamp{background:var(--accent);border-color:var(--accent2);color:#fff;box-shadow:0 0 18px var(--accent)}
-.live #uptime{border-color:var(--accent2);color:#fff;background:#21132d}
-.strip{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:7px 10px}
-.top{display:flex;justify-content:space-between;margin-bottom:4px}canvas{width:100%;height:14px;display:block}
-input[type=range]{padding:0;border:0;accent-color:var(--accent2);margin-top:4px}
-.row{display:flex;gap:8px}#go{background:var(--accent)}#rec.on{background:#b3203f;border-color:#ff4d6d}
-#log{flex:1;min-height:60px;overflow:auto;background:var(--panel);border-radius:8px;padding:8px;color:var(--muted);font-size:12px;overflow-wrap:anywhere}
-#now{margin:0;color:var(--accent2);font-size:12px}
-dialog{width:100%;height:100%;max-width:100%;max-height:100%;margin:0;border:0;background:#09080d;color:var(--text);padding:16px}
+.rack{background:linear-gradient(#26202f,#141019);border:1px solid var(--line);border-radius:10px;padding:8px;box-shadow:inset 0 1px #fff2,0 6px 14px #000a}
+.air{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#lamp{border:2px solid #3b1620;border-radius:6px;padding:5px 14px;font-weight:700;color:#7a4a55;background:#14080b}
+.live #lamp{background:#d31f45;border-color:#ff8aa0;color:#fff;box-shadow:0 0 20px #ff2d5a}
+#uptime{font:600 18px Consolas,monospace;color:var(--accent2)}
+canvas{width:100%;display:block;background:#08060c;border-radius:6px;padding:6px}
+input[type=range]{padding:0;border:0;background:none;accent-color:var(--accent2)}
+.row{display:flex;gap:8px}#go{background:var(--accent)}#rec.on{background:#b3203f}
+#log{flex:1;min-height:50px;overflow:auto;background:#000c;border:1px solid var(--line);border-radius:8px;padding:7px;color:var(--muted);font-size:12px;overflow-wrap:anywhere}
+#now,#current,#note{margin:0;color:var(--accent2);font-size:12px}
+dialog{background:#15101d;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:16px;width:320px}
+#settings{width:100%;height:100%;max-width:100%;max-height:100%;margin:0;border:0;border-radius:0}
 label{display:block;color:var(--muted);margin:8px 0}[aria-pressed=true]{background:var(--accent)}
-.page{margin:12px 0}
+.page{margin:12px 0}summary{cursor:pointer;margin:12px 0;font-weight:600}dialog button{margin-top:8px}
 </style>
 <header><img src="logo.png" alt="RAVQIA Encoder"><button id="gear" aria-label="Configuración">⚙</button></header>
-<div id="status"><div id="lamp" role="status">Fuera del aire</div><div id="uptime" aria-label="Tiempo conectado">00:00:00</div></div>
-<div class="strip" id="music" data-name="Música"></div>
-<div class="strip" id="mic" data-name="Micrófono"></div>
+<div class="rack air"><div id="lamp" role="status">Fuera del aire</div><p id="current">Sin emisora</p><span id="uptime">00:00:00</span></div>
+<div class="rack"><canvas id="scope" width="384" height="150" aria-label="Espectro y nivel de audio"></canvas>
+<label>Ganancia general <output id="masterout"></output><input id="mastervol" type="range" min="0" max="150"></label></div>
 <div class="row"><button id="go">Conectar</button><button id="rec">Grabar</button></div>
-<p id="now">Sin vincular</p>
-<div id="log" aria-label="Log"></div>
+<p id="now">Sin vincular</p><div id="log" aria-label="Log"></div>
+<dialog id="chooser"><label>Elige la emisora<select id="pick"></select></label><button id="use">Conectar</button><button id="add">Añadir emisora</button><button id="cancel">Cancelar</button></dialog>
 <dialog id="settings">
 <div class="row"><button data-tab="p-server" aria-pressed="true">Emisora</button><button data-tab="p-audio" aria-pressed="false">Audio</button><button data-tab="p-studio" aria-pressed="false">Studio</button></div>
-<div class="page" id="p-server">
-<label>Dirección<input id="host" placeholder="link.zeno.fm"></label><label>Puerto<input id="port" type="number" value="80"></label>
+<div class="page" id="p-server"><label>Emisora<select id="station"></select></label>
+<div class="row"><button id="new">Nueva</button><button id="del">Borrar</button></div>
+<details id="form"><summary>Añadir o editar emisora</summary>
+<label>Nombre<input id="name"></label><label>Dirección<input id="host"></label><label>Puerto<input id="port" type="number" value="80"></label>
 <label>Punto de montaje<input id="mount" placeholder="/mimontaje"></label><label>Usuario<input id="user" value="source"></label>
-<label>Contraseña<input id="pass" type="password"></label><label>Nombre de la emisora<input id="name" value="Ravqia"></label>
-<label>Calidad (kbps)<select id="bitrate"><option>64</option><option>96</option><option selected>128</option><option>192</option></select></label>
-<button id="save">Guardar datos</button></div>
-<div class="page" id="p-audio" hidden><label>Entrada de música<select id="musicdev"></select></label><label>Entrada de micrófono<select id="micdev"></select></label>
+<label>Contraseña<input id="pass" type="password"></label><label>Calidad (kbps)<select id="bitrate"><option>64</option><option>96</option><option selected>128</option><option>192</option></select></label>
+<button id="save">Guardar emisora</button><p id="note" role="status"></p></details></div>
+<div class="page" id="p-audio" hidden><label>Entrada de música<select id="musicdev"></select></label><label>Volumen de música <output id="musicout"></output><input id="musicvol" type="range" min="0" max="150"></label>
+<label>Entrada de micrófono<select id="micdev"></select></label><label>Volumen de micrófono <output id="micout"></output><input id="micvol" type="range" min="0" max="150"></label>
 <button id="folder">Abrir carpeta de grabaciones</button></div>
 <div class="page" id="p-studio" hidden><label>Dirección que copias en Studio<input id="url" type="password"></label><button id="link">Vincular</button></div>
-<button id="close">Volver</button>
-</dialog>
+<button id="close">Volver</button></dialog>
 <script src="app.js"></script></html>
