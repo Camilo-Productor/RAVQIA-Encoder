@@ -96,6 +96,7 @@ ipcMain.on('rec-data', (_e, d) => { if (rec !== null) try { fs.writeSync(rec, d)
 ipcMain.handle('folder', () => shell.openPath(recDir()));
 ipcMain.on('size', (_e, big) => win.setContentSize(big ? 560 : 440, big ? 640 : 540, true));
 
+ipcMain.handle('wasm', () => fs.readFileSync(path.join(__dirname, 'node_modules/wasm-media-encoders/wasm/mp3.wasm')));
 ipcMain.handle('devices', () => capture.devices());
 const toWin = (...a) => win && !win.isDestroyed() && win.webContents.send(...a);
 ipcMain.on('cap-start', (_e, id, dev) => capture.start(id, String(dev), d => toWin('cap-data', id, d), m => toWin('cap-error', id, m)));

@@ -9,13 +9,20 @@ const bus = ctx.createGain(), tap = ctx.createScriptProcessor(4096, 2, 2);
 bus.connect(tap); tap.connect(ctx.destination); // la salida queda en silencio
 let encoder = null, on = false, title = '', liveSince = 0;
 let recorder = null, since = 0;
-const send = (to, out) => { if (out.length) to(new Uint8Array(out.buffer, out.byteOffset, out.length)); };
-const pcm = f => Int16Array.from(f, v => Math.max(-1, Math.min(1, v)) * 32767);
+const send = (to, out) => { if (out.length) to(out.slice()); };
+// LAME real (WebAssembly). La salida se copia porque el codificador reutiliza su memoria.
+const wasm = api.wasm().then(b => WebAssembly.compile(b));
+async function newEncoder() {
+  const e = await WasmMediaEncoder.createEncoder('audio/mpeg', await wasm);
+  e.configure({ sampleRate: 44100, channels: 2, bitrate: +$('bitrate').value });
+  return e;
+}
+const pcm = f => f.map(v => Math.max(-1, Math.min(1, v)));
 tap.onaudioprocess = e => {
   if (!encoder && !recorder) return;
   const l = pcm(e.inputBuffer.getChannelData(0)), r = pcm(e.inputBuffer.getChannelData(1));
-  if (encoder) send(api.audio, encoder.encodeBuffer(l, r));
-  if (recorder) send(api.recData, recorder.encodeBuffer(l, r));
+  if (encoder) send(api.audio, encoder.encode([l, r]));
+  if (recorder) send(api.recData, recorder.encode([l, r]));
 };
 
 const ready = ctx.audioWorklet.addModule('worklet.js');
@@ -82,12 +89,13 @@ $('rec').onclick = async () => {
   $('rec').disabled = true;
   try {
     if (recorder) {
-      send(api.recData, recorder.flush()); recorder = null;
+      send(api.recData, recorder.finalize()); recorder = null;
       await api.rec(false); log('Grabación guardada');
     } else {
       await ctx.resume();
+      const enc = await newEncoder();
       const file = await api.rec(true);
-      recorder = new lamejs.Mp3Encoder(2, 44100, +$('bitrate').value); since = Date.now();
+      recorder = enc; since = Date.now();
       log('Grabando en ' + file);
     }
   } catch (e) { log('No se pudo grabar: ' + e.message); }
@@ -116,6 +124,7 @@ document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => {
   document.querySelectorAll('[data-tab]').forEach(x => x.setAttribute('aria-pressed', x === b));
   document.querySelectorAll('.page').forEach(p => p.hidden = p.id !== b.dataset.tab);
 });
+let session = 0;
 api.onState((s, m) => {
   if (m) log(m);
   if (!s) return;
@@ -124,7 +133,9 @@ api.onState((s, m) => {
   if (s === 'live' && !wasLive) liveSince = Date.now();
   if (s !== 'live') liveSince = 0;
   // Codificador nuevo en cada conexión
-  encoder = s === 'live' ? new lamejs.Mp3Encoder(2, 44100, +$('bitrate').value) : null;
+  encoder = null;
+  const mine = ++session;
+  if (s === 'live') newEncoder().then(e => { if (mine === session) encoder = e; }, e => log('No se pudo crear el codificador: ' + e.message));
   document.body.classList.toggle('live', s === 'live');
   $('lamp').textContent = { live: 'Al aire', wait: 'Conectando', off: 'Fuera del aire' }[s];
   $('go').textContent = on ? 'Desconectar' : 'Conectar';
