@@ -22,13 +22,48 @@ dialog{background:#15101d;color:var(--text);border:1px solid var(--line);border-
 #settings{width:100%;height:100%;max-width:100%;max-height:100%;margin:0;border:0;border-radius:0}
 label{display:block;color:var(--muted);margin:8px 0}[aria-pressed=true]{background:var(--accent)}
 .page{margin:12px 0}summary{cursor:pointer;margin:12px 0;font-weight:600}dialog button{margin-top:8px}
+
+body{padding:0 12px 6px;gap:7px;overflow:hidden;background:radial-gradient(ellipse at 80% 0,#5b1fb080,transparent 50%),#0b0614}
+.bar{-webkit-app-region:drag;height:32px;flex:none;display:flex;align-items:center;gap:8px;margin:0 -12px;padding:0 12px;background:#0b0614;font-weight:600}
+header{background:none;border:0;padding:0;height:76px;flex:none;justify-content:flex-start;gap:10px;position:relative}
+header img{height:62px;mix-blend-mode:lighten}.who{border-left:2px solid var(--accent);padding-left:10px;min-width:0;z-index:1}
+#conn::before{content:'● ';color:#777}.live #conn::before{color:#19e65c}
+#current{font-size:17px;font-weight:700;color:#fff;margin:4px 0 0}
+#gear{margin-left:auto;width:auto;height:auto;padding:8px;font-size:12px;z-index:1;flex:none}
+.rack{flex:none;background:linear-gradient(#1a0f2e,#10091d);border-color:#6a2fb0;box-shadow:0 0 10px #8b35d650;padding:8px 12px}
+#lamp{border:0;background:none;padding:0;color:var(--muted);font-size:14px}#lamp::before{content:'● ';font-size:20px}
+.live #lamp{background:none;box-shadow:none;color:#fff}.live #lamp::before{color:#ff3d5e}
+.live #lamp::after{content:'EN VIVO';background:#e5143c;border-radius:8px;padding:3px 10px;margin-left:10px;font-size:11px}
+#uptime{font-size:24px}b.t{color:var(--accent2)}
+.levels{display:flex;gap:10px;align-items:center}.m{display:grid;grid-template-columns:12px 1fr 40px;gap:0 6px;align-items:center;flex:1}
+canvas{background:none;padding:0;border-radius:0}.db{display:flex;justify-content:space-between;font-size:10px;color:var(--muted)}
+.gain{display:flex;gap:8px;align-items:center;margin:5px 0 0;white-space:nowrap}.gain output{width:44px}
+.song{display:flex;align-items:center;gap:12px;height:82px}.song>i{font:normal 26px sans-serif;background:linear-gradient(#7b22e0,#3b0b7a);border-radius:10px;padding:8px 14px}
+.song div{flex:1;min-width:0}.song p{margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 4px #000}
+#now{font-size:20px;font-weight:700;color:#fff}#eyebrow{font-size:10px;color:var(--accent2)}#wave{width:150px}
+.row{flex:none}.row button{height:44px;font-size:15px}#go{background:linear-gradient(#8b22f0,#4b0bb0)}#go::before{content:'📡  '}
+#rec::before{content:'● ';color:#ff3d5e}#theme{width:90px}
+.logbox{flex:1;min-height:0;display:flex;flex-direction:column;border:1px solid #6a2fb0;border-radius:10px;background:#0e0819}
+.head{display:flex;justify-content:space-between;padding:7px 10px;border-bottom:1px solid #3c2260;font-weight:700}
+#health{color:#4dff8a;font-size:11px}#health.bad{color:#ffc933}#log{border:0;background:none;min-height:0}#log .ok{color:#4dff8a}#log .bad{color:#ffc933}
+footer{flex:none;display:flex;justify-content:space-between;font-size:10px;color:var(--muted)}footer span:first-child{letter-spacing:4px}
+#settings{padding-top:44px}
+.anime header::before,.anime .song::before{content:'';position:absolute;top:0;bottom:0;right:0;-webkit-mask:linear-gradient(90deg,#0000,#000 35%)}
+.anime header::before{width:175px;right:-12px;background:url(anime-top.svg) center/cover}
+.anime .song{position:relative;overflow:hidden}.anime .song::before{width:80%;background:url(anime-song.svg) right/cover}
+.anime .song>*{position:relative}.anime .song>i{border-radius:50%}.anime #wave{opacity:0}
+.anime #gear{align-self:flex-end}.anime #gear span{display:none}
 </style>
-<header><img src="logo.png" alt="RAVQIA Encoder"><button id="gear" aria-label="Configuración">⚙</button></header>
-<div class="rack air"><div id="lamp" role="status">Fuera del aire</div><p id="current">Sin emisora</p><span id="uptime">00:00:00</span></div>
-<div class="rack"><canvas id="scope" width="384" height="150" aria-label="Espectro y nivel de audio"></canvas>
-<label>Ganancia general <output id="masterout"></output><input id="mastervol" type="range" min="0" max="150"></label></div>
-<div class="row"><button id="go">Conectar</button><button id="rec">Grabar</button></div>
-<p id="now">Sin vincular</p><div id="log" aria-label="Log"></div>
+<div class="bar"><b class="t">Ⓡ</b>RAVQIA Encoder &nbsp;v0.4.2</div>
+<header><img src="logo.png" alt="RAVQIA Encoder"><div class="who"><span id="conn">Desconectado</span><p id="current">Sin emisora</p></div><button id="gear" aria-label="Configuración">⚙<span><br>Configuración</span></button></header>
+<div class="rack air"><div id="lamp" role="status">FUERA DEL AIRE</div><span id="uptime">00:00:00</span></div>
+<div class="rack"><b class="t">NIVEL DE AUDIO</b><div class="levels"><div style="flex:1"><div class="m"><b>L<br><br>R</b><canvas id="meters" width="270" height="48"></canvas><span><span id="pct0"></span><br><br><span id="pct1"></span></span></div>
+<div class="db" style="margin:2px 46px 0 18px"><span>-60</span><span>-45</span><span>-30</span><span>-15</span><span>0 dB</span></div></div><canvas id="spec" width="144" height="90" style="width:120px"></canvas></div>
+<label class="gain">Ganancia general<input id="mastervol" type="range" min="0" max="150"><output id="masterout"></output></label></div>
+<div class="rack song"><i>♫</i><div><p id="eyebrow">REPRODUCIENDO AHORA</p><p id="now">Sin vincular</p><p id="next"></p></div><canvas id="wave" width="150" height="50"></canvas></div>
+<div class="row"><button id="go">Conectar</button><button id="rec">Grabar</button><button id="theme">🎨 Temas</button></div>
+<div class="logbox"><div class="head"><span>☰ REGISTRO DE ACTIVIDAD</span><span id="health">✓ Sistema operativo</span></div><div id="log" aria-label="Log"></div></div>
+<footer><span>CONECTAMOS LO QUE SUCEDE</span><span>RAVQIA.online</span></footer>
 <dialog id="chooser"><label>Elige la emisora<select id="pick"></select></label><button id="use">Conectar</button><button id="add">Añadir emisora</button><button id="cancel">Cancelar</button></dialog>
 <dialog id="settings">
 <div class="row"><button data-tab="p-server" aria-pressed="true">Emisora</button><button data-tab="p-audio" aria-pressed="false">Audio</button><button data-tab="p-studio" aria-pressed="false">Studio</button></div>

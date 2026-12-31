@@ -1,6 +1,8 @@
 const $ = id => document.getElementById(id);
 const FIELDS = ['host', 'port', 'mount', 'user', 'pass', 'name', 'bitrate'];
-const log = m => { const p = document.createElement('div'); p.textContent = new Date().toLocaleTimeString() + '  ' + m; $('log').prepend(p); if ($('log').childElementCount > 200) $('log').lastChild.remove(); };
+const log = m => { const p = document.createElement('div'); p.textContent = new Date().toLocaleTimeString('es', { hour12: false }) + '  ●  ' + m;
+  const bad = /^(Error|No se|Rechazado|Conexión cerrada)|no responde/i.test(m); if (m === 'Al aire') p.className = 'ok'; if (bad) p.className = 'bad';
+  if (bad || m === 'Al aire') { $('health').textContent = bad ? '! Revisar' : '✓ Sistema operativo'; $('health').className = bad ? 'bad' : ''; } $('log').prepend(p); if ($('log').childElementCount > 200) $('log').lastChild.remove(); };
 const store = (k, v) => { try { return v === undefined ? localStorage.getItem(k) : localStorage.setItem(k, v); } catch { return null; } };
 
 let on = false, title = '', liveSince = 0;
@@ -31,28 +33,36 @@ async function devices() {
   catch (e) { log('No se pudieron listar las entradas: ' + e.message); }
 }
 
-// Visualizador: espectro arriba y niveles I/D abajo.
-const g = $('scope').getContext('2d'), tops = Array(32).fill(0), bars = Array(32).fill(0);
-const scale = v => Math.max(0, Math.min(1, 1 + 20 * Math.log10(v || 1e-6) / 54));
+// Medidores L/R, espectro y onda del panel "Reproduciendo"
+const pen = id => $(id).getContext('2d');
+const M = pen('meters'), S = pen('spec'), W = pen('wave'), bars = Array(16).fill(0), lv = [0, 0];
+const scale = v => Math.max(0, Math.min(1, 1 + 20 * Math.log10(v || 1e-6) / 60));
 function draw({ peak, bands }) {
-  g.clearRect(0, 0, 384, 150);
-  bands.forEach((v, i) => {
-    bars[i] = Math.max(scale(v), bars[i] - 0.06); tops[i] = Math.max(bars[i], tops[i] - 0.015);
-    for (let s = 0; s < 18; s++) {
-      g.fillStyle = s < bars[i] * 18 ? (s > 15 ? '#ff4d6d' : s > 12 ? '#f5c451' : `hsl(${270 + s * 2} 90% ${55 + s}%)`) : '#1d1628';
-      g.fillRect(i * 12, 102 - s * 6, 10, 4);
-    }
-    g.fillStyle = '#fff'; g.fillRect(i * 12, 106 - Math.max(1, Math.round(tops[i] * 18)) * 6, 10, 2);
-  });
+  M.clearRect(0, 0, 270, 48); S.clearRect(0, 0, 144, 90); W.clearRect(0, 0, 150, 50);
   peak.forEach((v, c) => {
-    for (let s = 0; s < 48; s++) {
-      g.fillStyle = s < scale(v) * 48 ? (s > 43 ? '#ff4d6d' : s > 37 ? '#f5c451' : '#20d58a') : '#1d1628';
-      g.fillRect(s * 8, 118 + c * 16, 6, 11);
+    lv[c] = Math.max(scale(v), lv[c] - 0.04);
+    for (let s = 0; s < 36; s++) {
+      M.fillStyle = s < lv[c] * 36 ? (s > 32 ? '#ff3d5e' : s > 25 ? '#ffc933' : '#19e65c') : '#2a1c45';
+      M.fillRect(s * 7.5, c * 28 + 2, 5.5, 16);
+    }
+    $('pct' + c).textContent = Math.round(lv[c] * 100) + ' %';
+  });
+  bars.forEach((old, i) => {
+    bars[i] = Math.max(scale(Math.max(bands[2 * i], bands[2 * i + 1])), old - 0.06);
+    for (let s = 0; s < 15; s++) {
+      S.fillStyle = s < bars[i] * 15 ? (s > 9 ? '#e066ff' : '#8b2cf5') : '#1c1030';
+      S.fillRect(i * 9, 85 - s * 6, 7, 4);
     }
   });
+  bands.forEach((v, i) => { const h = 2 + scale(v) * 46; W.fillStyle = '#a23cff'; W.fillRect(i * 4.7, 25 - h / 2, 2.5, h); });
 }
 draw({ peak: [0, 0], bands: Array(32).fill(0) });
 api.onLevel(draw);
+
+// Temas
+function theme(anime) { document.body.classList.toggle('anime', anime); store('theme', anime ? 'anime' : ''); }
+$('theme').onclick = () => theme(!document.body.classList.contains('anime'));
+theme(store('theme') === 'anime');
 
 // Emisoras guardadas
 let stations = [], chosen = -1;
@@ -138,7 +148,8 @@ api.onState((s, m) => {
   if (s === 'live' && !wasLive) liveSince = Date.now();
   if (s !== 'live') liveSince = 0;
   document.body.classList.toggle('live', s === 'live');
-  $('lamp').textContent = { live: 'Al aire', wait: 'Conectando', off: 'Fuera del aire' }[s];
+  $('lamp').textContent = { live: 'TRANSMISIÓN ACTIVA', wait: 'CONECTANDO…', off: 'FUERA DEL AIRE' }[s];
+  $('conn').textContent = { live: 'Conectado al servidor', wait: 'Conectando…', off: 'Desconectado' }[s];
   $('go').textContent = on ? 'Desconectar' : 'Conectar';
   [...FIELDS, 'station', 'new', 'save'].forEach(k => $(k).disabled = on);
   $('del').disabled = on || !current();
@@ -147,7 +158,7 @@ api.onState((s, m) => {
 });
 
 let linked = false, busy = false;
-function setLink(v) { linked = v; title = ''; $('link').textContent = v ? 'Desvincular' : 'Vincular'; $('now').textContent = v ? 'Buscando Studio…' : 'Sin vincular'; store('link', v ? $('url').value : ''); }
+function setLink(v) { linked = v; title = ''; $('link').textContent = v ? 'Desvincular' : 'Vincular'; $('now').textContent = v ? 'Buscando Studio…' : 'Sin vincular'; $('next').textContent = ''; $('eyebrow').textContent = 'REPRODUCIENDO AHORA'; store('link', v ? $('url').value : ''); }
 $('link').onclick = () => setLink(!linked && !!$('url').value.trim());
 setInterval(async () => {
   if (!linked || busy) return;
@@ -155,7 +166,8 @@ setInterval(async () => {
   try {
     const s = await api.studio($('url').value.trim());
     if (!linked) return;
-    $('now').textContent = `${s.sonando ? 'Sonando' : 'En pausa'}: ${s.alAire || '—'}. Sigue: ${s.siguiente || '—'}`;
+    $('eyebrow').textContent = s.sonando ? 'REPRODUCIENDO AHORA' : 'EN PAUSA';
+    $('now').textContent = s.alAire || '—'; $('next').textContent = 'Siguiente: ' + (s.siguiente || '—');
     const song = s.titulo || s.alAire;
     if (s.sonando && song && song !== title) { title = song; api.meta(title); }
   } catch { if (linked) $('now').textContent = 'Studio no responde. Ábrelo y activa el vínculo.'; }

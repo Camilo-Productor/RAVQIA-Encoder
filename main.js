@@ -97,7 +97,7 @@ ipcMain.handle('rec', async (_e, on, bitrate) => {
   return p;
 });
 ipcMain.handle('folder', () => shell.openPath(recDir()));
-ipcMain.on('size', (_e, big) => win.setContentSize(big ? 560 : 440, big ? 660 : 640, true));
+ipcMain.on('size', () => {});
 
 ipcMain.handle('devices', () => capture.devices());
 const toWin = (...a) => win && !win.isDestroyed() && win.webContents.send(...a);
@@ -111,7 +111,8 @@ mixer.levels(p => { if (win && !win.isDestroyed()) win.webContents.send('level',
 
 app.whenReady().then(() => {
   Menu.setApplicationMenu(null);
-  win = new BrowserWindow({ width: 440, height: 640, minWidth: 400, minHeight: 480, useContentSize: true, title: 'RAVQIA Encoder', backgroundColor: '#000000',
+  win = new BrowserWindow({ width: 480, height: 700, useContentSize: true, resizable: false, maximizable: false,
+    titleBarStyle: 'hidden', titleBarOverlay: { color: '#0b0614', symbolColor: '#ffffff', height: 32 }, title: 'RAVQIA Encoder', backgroundColor: '#000000',
     webPreferences: { preload: path.join(__dirname, 'preload.js'), backgroundThrottling: false } });
   win.loadFile('index.html');
 });
