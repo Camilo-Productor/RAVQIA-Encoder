@@ -60,8 +60,10 @@ draw({ peak: [0, 0], bands: Array(32).fill(0) });
 api.onLevel(draw);
 
 // Temas
-function theme(anime) { document.body.classList.toggle('anime', anime); store('theme', anime ? 'anime' : ''); }
-$('theme').onclick = () => theme(!document.body.classList.contains('anime'));
+function theme(anime) { document.body.classList.toggle('anime', anime); store('theme', anime ? 'anime' : '');
+  $('t-def').setAttribute('aria-pressed', !anime); $('t-anime').setAttribute('aria-pressed', anime); }
+$('t-def').onclick = () => theme(false);
+$('t-anime').onclick = () => theme(true);
 theme(store('theme') === 'anime');
 
 // Emisoras guardadas

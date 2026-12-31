@@ -48,11 +48,29 @@ canvas{background:none;padding:0;border-radius:0}.db{display:flex;justify-conten
 #health{color:#4dff8a;font-size:11px}#health.bad{color:#ffc933}#log{border:0;background:none;min-height:0}#log .ok{color:#4dff8a}#log .bad{color:#ffc933}
 footer{flex:none;display:flex;justify-content:space-between;font-size:10px;color:var(--muted)}footer span:first-child{letter-spacing:4px}
 #settings{padding-top:44px}
-.anime{background:linear-gradient(#0b061455,#0b061466),url(anime-fondo.jpg) center/cover}
-.anime .rack,.anime .logbox{background:#100822a8}.anime #lamp,.anime .song{text-shadow:0 1px 4px #000}
-.anime header::before{content:'';position:absolute;top:0;bottom:0;right:-12px;width:185px;background:url(anime-top.jpg) center/cover;-webkit-mask:linear-gradient(90deg,#0000,#000 35%)}
+
+@font-face{font-family:d;src:url(font-d600.woff2);font-weight:400 600}@font-face{font-family:d;src:url(font-d700.woff2);font-weight:700 900}
+@font-face{font-family:a;src:url(font-a500.woff2);font-weight:400 600}@font-face{font-family:a;src:url(font-a800.woff2);font-weight:700 900}
+:root{--muted:#e3d8f2;--accent2:#d9a8ff}
+body{font:14px d,"Segoe UI",sans-serif;background:linear-gradient(#07031055,#07031077),url(cabina-fondo.jpg) center/cover}
+.rack,.logbox,header .who{background:#0b0618e0;text-shadow:0 1px 2px #000}header .who{border-radius:6px;padding:6px 12px}
+footer,.bar{text-shadow:0 1px 3px #000}footer{background:#0b0618d9;border-radius:6px;padding:3px 8px;font-size:11px}
+#log{font-size:13px;color:var(--muted)}.db,#eyebrow,#health{font-size:12px}
+button{text-transform:uppercase;letter-spacing:1px;font-weight:700;border-color:#a45cff;border-radius:2px;clip-path:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px)}
+.rack,.logbox,input,select{border-radius:3px}
+dialog{background:linear-gradient(#070310aa,#070310cc),url(cabina-fondo.jpg) center/cover}
+.page,#chooser label{background:#0b0618eb;border:1px solid #6a2fb0;border-radius:8px;padding:10px}input,select{background:#05030a;color:#fff}
+.card{height:120px;background-size:cover;background-position:center;font-size:20px;text-shadow:0 0 6px #000,0 2px 4px #000}
+[aria-pressed=true]{background-color:var(--accent);box-shadow:inset 0 -3px #fff}
+.anime{font:13px a,"Segoe UI",sans-serif;background:linear-gradient(#10062255,#10062277),url(anime-fondo.jpg) center/cover}
+.anime .rack,.anime .logbox,.anime header .who{background:#1a0a30de;border-color:#e58cff}
+.anime .rack,.anime .logbox,.anime header .who{border-radius:18px}.anime input,.anime select,.anime .page{border-radius:14px}
+.anime button{clip-path:none;border-radius:999px;border:2px solid #ffb3ec;text-transform:none;letter-spacing:0}
+.anime .row button,.anime #gear,.anime [data-tab],.anime #close{background:linear-gradient(#7a2bb8,#3d0f6e)}
+.anime #go{background:linear-gradient(#e0489f,#8a1fb8)}.anime [aria-pressed=true]{background:#d9408f!important}
+.anime dialog{background:linear-gradient(#100622aa,#100622cc),url(anime-fondo.jpg) center/cover}.anime .card{border-radius:18px}
 .anime .song>i{border-radius:50%}
-.anime #gear{align-self:flex-end}.anime #gear span{display:none}
+.logbox{background:#0b0618b8!important}.anime .logbox{background:#1a0a30b8!important}
 </style>
 <div class="bar"><b class="t">Ⓡ</b>RAVQIA Encoder &nbsp;v0.4.2</div>
 <header><img src="logo.png" alt="RAVQIA Encoder"><div class="who"><span id="conn">Desconectado</span><p id="current">Sin emisora</p></div><button id="gear" aria-label="Configuración">⚙<span><br>Configuración</span></button></header>
@@ -61,12 +79,12 @@ footer{flex:none;display:flex;justify-content:space-between;font-size:10px;color
 <div class="db" style="margin:2px 46px 0 18px"><span>-60</span><span>-45</span><span>-30</span><span>-15</span><span>0 dB</span></div></div><canvas id="spec" width="144" height="90" style="width:120px"></canvas></div>
 <label class="gain">Ganancia general<input id="mastervol" type="range" min="0" max="150"><output id="masterout"></output></label></div>
 <div class="rack song"><i>♫</i><div><p id="eyebrow">REPRODUCIENDO AHORA</p><p id="now">Sin vincular</p><p id="next"></p></div><canvas id="wave" width="150" height="50"></canvas></div>
-<div class="row"><button id="go">Conectar</button><button id="rec">Grabar</button><button id="theme">🎨 Temas</button></div>
+<div class="row"><button id="go">Conectar</button><button id="rec">Grabar</button></div>
 <div class="logbox"><div class="head"><span>☰ REGISTRO DE ACTIVIDAD</span><span id="health">✓ Sistema operativo</span></div><div id="log" aria-label="Log"></div></div>
 <footer><span>CONECTAMOS LO QUE SUCEDE</span><span>RAVQIA.online</span></footer>
 <dialog id="chooser"><label>Elige la emisora<select id="pick"></select></label><button id="use">Conectar</button><button id="add">Añadir emisora</button><button id="cancel">Cancelar</button></dialog>
 <dialog id="settings">
-<div class="row"><button data-tab="p-server" aria-pressed="true">Emisora</button><button data-tab="p-audio" aria-pressed="false">Audio</button><button data-tab="p-studio" aria-pressed="false">Studio</button></div>
+<div class="row"><button data-tab="p-server" aria-pressed="true">Emisora</button><button data-tab="p-audio" aria-pressed="false">Audio</button><button data-tab="p-studio" aria-pressed="false">Studio</button><button data-tab="p-theme" aria-pressed="false">Tema</button></div>
 <div class="page" id="p-server"><label>Emisora<select id="station"></select></label>
 <div class="row"><button id="new">Nueva</button><button id="del">Borrar</button></div>
 <details id="form"><summary>Añadir o editar emisora</summary>
@@ -78,5 +96,6 @@ footer{flex:none;display:flex;justify-content:space-between;font-size:10px;color
 <label>Entrada de micrófono<select id="micdev"></select></label><label>Volumen de micrófono <output id="micout"></output><input id="micvol" type="range" min="0" max="150"></label>
 <button id="folder">Abrir carpeta de grabaciones</button></div>
 <div class="page" id="p-studio" hidden><label>Dirección que copias en Studio<input id="url" type="password"></label><button id="link">Vincular</button></div>
+<div class="page" id="p-theme" hidden><button id="t-def" class="card" style="background-image:url(cabina-fondo.jpg)">Cabina RAVQIA</button><button id="t-anime" class="card" style="background-image:url(anime-fondo.jpg)">Anime</button></div>
 <button id="close">Volver</button></dialog>
 <script src="app.js"></script></html>
