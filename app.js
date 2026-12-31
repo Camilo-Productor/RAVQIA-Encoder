@@ -60,11 +60,16 @@ draw({ peak: [0, 0], bands: Array(32).fill(0) });
 api.onLevel(draw);
 
 // Temas
-function theme(anime) { document.body.classList.toggle('anime', anime); store('theme', anime ? 'anime' : '');
-  $('t-def').setAttribute('aria-pressed', !anime); $('t-anime').setAttribute('aria-pressed', anime); }
-$('t-def').onclick = () => theme(false);
-$('t-anime').onclick = () => theme(true);
-theme(store('theme') === 'anime');
+const THEMES = { neutro: 't-neutro', cabina: 't-def', anime: 't-anime' };
+function theme(name) {
+  if (!THEMES[name]) name = 'neutro';
+  document.body.classList.toggle('anime', name === 'anime');
+  document.body.classList.toggle('cabina', name === 'cabina');
+  store('theme', name);
+  for (const [n, id] of Object.entries(THEMES)) $(id).setAttribute('aria-pressed', n === name);
+}
+for (const [n, id] of Object.entries(THEMES)) $(id).onclick = () => theme(n);
+theme(store('theme'));
 
 // Emisoras guardadas
 let stations = [], chosen = -1;

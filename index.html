@@ -71,6 +71,9 @@ dialog{background:linear-gradient(#070310aa,#070310cc),url(cabina-fondo.jpg) cen
 .anime dialog{background:linear-gradient(#100622aa,#100622cc),url(anime-fondo.jpg) center/cover}.anime .card{border-radius:18px}
 .anime .song>i{border-radius:50%}
 .logbox{background:#0b0618b8!important}.anime .logbox{background:#1a0a30b8!important}
+body:not(.anime):not(.cabina),body:not(.anime):not(.cabina) dialog{background:url(neutro-fondo.jpg) center/100% 100%}
+.card{height:100px!important}
+#t-neutro{background-position:bottom!important}
 </style>
 <div class="bar"><b class="t">Ⓡ</b>RAVQIA Encoder &nbsp;v0.4.2</div>
 <header><img src="logo.png" alt="RAVQIA Encoder"><div class="who"><span id="conn">Desconectado</span><p id="current">Sin emisora</p></div><button id="gear" aria-label="Configuración">⚙<span><br>Configuración</span></button></header>
@@ -96,6 +99,6 @@ dialog{background:linear-gradient(#070310aa,#070310cc),url(cabina-fondo.jpg) cen
 <label>Entrada de micrófono<select id="micdev"></select></label><label>Volumen de micrófono <output id="micout"></output><input id="micvol" type="range" min="0" max="150"></label>
 <button id="folder">Abrir carpeta de grabaciones</button></div>
 <div class="page" id="p-studio" hidden><label>Dirección que copias en Studio<input id="url" type="password"></label><button id="link">Vincular</button></div>
-<div class="page" id="p-theme" hidden><button id="t-def" class="card" style="background-image:url(cabina-fondo.jpg)">Cabina RAVQIA</button><button id="t-anime" class="card" style="background-image:url(anime-fondo.jpg)">Anime</button></div>
+<div class="page" id="p-theme" hidden><button id="t-neutro" class="card" style="background-image:url(neutro-fondo.jpg)">Neutro</button><button id="t-def" class="card" style="background-image:url(cabina-fondo.jpg)">Cabina RAVQIA</button><button id="t-anime" class="card" style="background-image:url(anime-fondo.jpg)">Anime</button></div>
 <button id="close">Volver</button></dialog>
 <script src="app.js"></script></html>

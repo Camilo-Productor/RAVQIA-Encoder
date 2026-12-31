@@ -2,4 +2,4 @@
 "scripts":{"start":"electron .","dist":"electron-builder --win nsis --publish never"},
 "dependencies":{"wasm-media-encoders":"0.7.0","ffmpeg-static":"5.2.0"},
 "devDependencies":{"electron":"^35.0.0","electron-builder":"^26.0.12"},
-"build":{"appId":"online.ravqia.encoder","productName":"RAVQIA Encoder","files":["main.js","preload.js","capture.js","mixer.js","index.html","app.js","logo.png","cabina-fondo.jpg","font-d600.woff2","font-d700.woff2","font-a500.woff2","font-a800.woff2","anime-fondo.jpg","package.json"],"asarUnpack":["node_modules/ffmpeg-static/**"],"win":{"target":["nsis"],"icon":"build/icon.ico"},"nsis":{"oneClick":false,"allowToChangeInstallationDirectory":true}}}
+"build":{"appId":"online.ravqia.encoder","productName":"RAVQIA Encoder","files":["main.js","preload.js","capture.js","mixer.js","index.html","app.js","logo.png","cabina-fondo.jpg","neutro-fondo.jpg","font-d600.woff2","font-d700.woff2","font-a500.woff2","font-a800.woff2","anime-fondo.jpg","package.json"],"asarUnpack":["node_modules/ffmpeg-static/**"],"win":{"target":["nsis"],"icon":"build/icon.ico"},"nsis":{"oneClick":false,"allowToChangeInstallationDirectory":true}}}
